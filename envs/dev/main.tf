@@ -38,3 +38,17 @@ output "vpc_id" {
 output "private_subnet_ids" {
   value = module.vpc.private_subnet_ids
 }
+module "security_groups" {
+  source = "../../modules/security-groups"
+
+  name     = "logitrack-${var.environment}"
+  vpc_id   = module.vpc.vpc_id
+  app_port = 8080
+  db_port  = 5432
+}
+
+module "iam" {
+  source = "../../modules/iam"
+
+  name = "logitrack-${var.environment}"
+}
