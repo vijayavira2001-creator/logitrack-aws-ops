@@ -20,6 +20,11 @@ variable "environment" {
   default = "dev"
 }
 
+variable "alert_email" {
+  type        = string
+  description = "Email for CloudWatch alarm notifications"
+}
+
 module "vpc" {
   source = "../../modules/vpc"
 
@@ -93,4 +98,15 @@ module "asg" {
 
 output "alb_url" {
   value = "http://${module.alb.alb_dns_name}"
+}
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  name           = "logitrack-${var.environment}"
+  alert_email    = var.alert_email
+  asg_name       = module.asg.asg_name
+  alb_arn_suffix = module.alb.alb_arn_suffix
+  tg_arn_suffix  = module.alb.tg_arn_suffix
+  db_identifier  = module.rds.db_identifier
+  region         = var.region
 }
