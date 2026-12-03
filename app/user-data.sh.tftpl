@@ -1,0 +1,39 @@
+#!/bin/bash
+exec > /var/log/user-data.log 2>&1
+set -x
+
+dnf install -y python3-pip
+pip3 install flask==3.0.3 psycopg2-binary==2.9.9 boto3==1.34.162 gunicorn==22.0.0
+
+mkdir -p /opt/logitrack /var/log/logitrack
+
+cat > /opt/logitrack/app.py << 'PYEOF'
+${app_code}
+PYEOF
+
+cat > /etc/logitrack.env << 'ENVEOF'
+DB_SECRET_NAME=${secret_name}
+AWS_REGION=${region}
+APP_VERSION=${app_version}
+LEAK_CONNECTIONS=false
+BREAK_TRACKING=false
+ENVEOF
+
+cat > /etc/systemd/system/logitrack.service << 'SVCEOF'
+[Unit]
+Description=LogiTrack app
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/logitrack.env
+WorkingDirectory=/opt/logitrack
+ExecStart=/usr/local/bin/gunicorn -w 1 --threads 4 -b 0.0.0.0:8080 app:app
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target
+SVCEOF
+
+systemctl daemon-reload
+systemctl enable --now logitrack

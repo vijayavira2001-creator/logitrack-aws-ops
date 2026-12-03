@@ -62,3 +62,35 @@ module "rds" {
   db_sg_id      = module.security_groups.db_sg_id
   multi_az      = false
 }
+module "alb" {
+  source = "../../modules/alb"
+
+  name              = "logitrack-${var.environment}"
+  vpc_id            = module.vpc.vpc_id
+  public_subnet_ids = module.vpc.public_subnet_ids
+  alb_sg_id         = module.security_groups.alb_sg_id
+  app_port          = 8080
+}
+
+module "asg" {
+  source = "../../modules/asg"
+
+  name                  = "logitrack-${var.environment}"
+  private_subnet_ids    = module.vpc.private_subnet_ids
+  app_sg_id             = module.security_groups.app_sg_id
+  instance_profile_name = module.iam.instance_profile_name
+  target_group_arn      = module.alb.target_group_arn
+
+  user_data = templatefile("${path.module}/../../app/user-data.sh.tftpl", {
+    app_code    = file("${path.module}/../../app/app.py")
+    secret_name = module.rds.secret_name
+    region      = var.region
+    app_version = "v1"
+  })
+
+  depends_on = [module.vpc, module.rds]
+}
+
+output "alb_url" {
+  value = "http://${module.alb.alb_dns_name}"
+}
