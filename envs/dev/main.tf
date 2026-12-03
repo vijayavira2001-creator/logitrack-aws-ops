@@ -50,5 +50,15 @@ module "security_groups" {
 module "iam" {
   source = "../../modules/iam"
 
-  name = "logitrack-${var.environment}"
+  name        = "logitrack-${var.environment}"
+  secret_arns = [module.rds.secret_arn]
+}
+
+module "rds" {
+  source = "../../modules/rds"
+
+  name          = "logitrack-${var.environment}"
+  db_subnet_ids = module.vpc.db_subnet_ids
+  db_sg_id      = module.security_groups.db_sg_id
+  multi_az      = false
 }
