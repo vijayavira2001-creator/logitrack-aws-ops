@@ -14,6 +14,10 @@ resource "aws_launch_template" "this" {
   vpc_security_group_ids = [var.app_sg_id]
   user_data              = base64encode(var.user_data)
 
+  monitoring {
+    enabled = true
+  }
+
   metadata_options {
     http_endpoint = "enabled"
     http_tokens   = "required"
