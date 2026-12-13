@@ -66,6 +66,7 @@ module "rds" {
   db_subnet_ids = module.vpc.db_subnet_ids
   db_sg_id      = module.security_groups.db_sg_id
   multi_az      = false
+  backup_retention_days = 1
 }
 module "alb" {
   source = "../../modules/alb"
